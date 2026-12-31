@@ -42,7 +42,7 @@ def main(argv=None):
     os.environ.setdefault('CUDA_VISIBLE_DEVICES','0')
     import torch
     from torch.utils.data import DataLoader
-    from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score,roc_auc_score,average_precision_score,confusion_matrix
+    from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score,roc_auc_score,precision_recall_curve,auc,confusion_matrix
     if not torch.cuda.is_available() or torch.version.cuda is None:raise RuntimeError('NVIDIA CUDA PyTorch is required')
     torch.backends.cudnn.deterministic=True;torch.backends.cudnn.benchmark=False
     sys.path.insert(0,str(ROOT/'third_party/MambaVision'))
@@ -64,7 +64,29 @@ def main(argv=None):
     output.parent.mkdir(parents=True,exist_ok=True);result.to_csv(output,index=False)
     y=result.label;p=result.prediction;prob=result.probability
     tn,fp,fn,tp=confusion_matrix(y,p,labels=[0,1]).ravel()
-    metrics=dict(n=len(y),accuracy=float(accuracy_score(y,p)),TCB_precision=float(precision_score(y,p,zero_division=0)),TCB_recall=float(recall_score(y,p,zero_division=0)),TCB_F1=float(f1_score(y,p,zero_division=0)),AUROC=float(roc_auc_score(y,prob)) if y.nunique()==2 else None,AUPRC_AP=float(average_precision_score(y,prob)) if y.nunique()==2 else None,TN=int(tn),FP=int(fp),FN=int(fn),TP=int(tp),threshold=.5,prediction_operator='>')
+    if y.nunique() == 2:
+        precision, recall, _ = precision_recall_curve(y, prob)
+        auprc = float(auc(recall, precision))
+        auroc = float(roc_auc_score(y, prob))
+    else:
+        auprc = None
+        auroc = None
+
+    metrics = dict(
+        n=len(y),
+        accuracy=float(accuracy_score(y, p)),
+        TCB_precision=float(precision_score(y, p, zero_division=0)),
+        TCB_recall=float(recall_score(y, p, zero_division=0)),
+        TCB_F1=float(f1_score(y, p, zero_division=0)),
+        AUROC=auroc,
+        AUPRC=auprc,
+        TN=int(tn),
+        FP=int(fp),
+        FN=int(fn),
+        TP=int(tp),
+        threshold=.5,
+        prediction_operator='>'
+    )
     output.with_suffix('.metrics.json').write_text(json.dumps(metrics,indent=2)+'\n',encoding='utf-8');print(metrics)
 
 if __name__=='__main__':main()
