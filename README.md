@@ -27,7 +27,7 @@ dataset/
 
 ### Download
 
-The full uncompressed NPY data are about 31 GiB and are distributed as independent ZIP assets in GitHub Release `v1.0.0`, rather than Git objects. The release must be uploaded by the authors before these links become available. Once published:
+The full uncompressed dataset is approximately 31 GiB and is available as 21 ZIP files in [GitHub Release v1.0.0](https://github.com/yangsy1509/TCB-Detection/releases/tag/v1.0.0). To download and extract the dataset, run the following command:
 
 ```bash
 python tools/download_dataset.py --output-dir ./dataset
